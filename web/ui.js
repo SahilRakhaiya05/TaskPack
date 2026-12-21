@@ -123,9 +123,10 @@ function render(){
  }
  const heading=page==='overview'?'Offline readiness':pages[page];
  const desc=page==='settings'?'Project files and connections':page==='history'?'Select a saved check to inspect its evidence.':run?'Run '+run.id.slice(-6)+' · '+date(run.started)+' · '+(run.drill?'Crash drill':'Standard check'):'No previous checks';
- $('#main').innerHTML='<div class="title"><div><h1>'+heading+'</h1><p class="subtitle">'+esc(desc)+'</p></div><div class="buttons">'+(page==='settings'?btn('setup','Connect an app','plus','btn primary'):(page==='overview'?'<a class="btn" href="#lab">'+icon('flask-conical')+'Proof lab</a>':'')+runButtons())+'</div></div>'+
+ $('#main').innerHTML='<div class="title"><div><h1></h1><p class="subtitle">'+esc(desc)+'</p></div><div class="buttons">'+(page==='settings'?btn('setup','Connect an app','plus','btn primary'):(page==='overview'?'<a class="btn" href="#lab">'+icon('flask-conical')+'Proof lab</a>':'')+runButtons())+'</div></div>'+
  (run?.error&&page==='overview'?'<div class="notice">'+esc(run.error)+'</div>':'')+
  (page==='overview'?hero()+metrics()+table()+bottom()+sweepPanel():page==='history'?historyPage():page==='settings'?settings():table()+sweepPanel()+bottom());
+ $('#main h1').textContent=heading;
  draw();
 }
 function inspect(i,which){
@@ -155,8 +156,8 @@ async function request(route){
 async function act(action){
  const [key,value,stage]=action.split(':');
  if(key==='close')return dialog.close();
- if(key==='case'){activeCase=Number(value);activeStage=2;return render()}
- if(key==='stage'){activeStage=Number(value);return render()}
+ if(key==='case'){chooseCase(Number(value));return render()}
+ if(key==='stage'){chooseStage(Number(value));return render()}
  if(key==='setup')return setupForm();
  if(key==='traces')return showTraces();
  if(key==='enlarge')return modal('Browser evidence','<img class="capture" alt="Recorded task" src="'+esc($('.frame img').src)+'">');

@@ -59,3 +59,10 @@ function exportProject(event){
  anchor.download=filename;anchor.click();setTimeout(()=>URL.revokeObjectURL(anchor.href),1000);
 }
 document.addEventListener('submit',event=>{if(event.target.id==='projectForm')exportProject(event)});
+
+function chooseCase(index){
+ if(data.proofs[index]){activeCase=index;activeStage=2}
+}
+function chooseStage(index){
+ if(data.proofs[activeCase].stages[index])activeStage=index;
+}

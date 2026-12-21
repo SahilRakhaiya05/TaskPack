@@ -4,6 +4,10 @@ TaskPack checks whether named browser tasks work with the application server dis
 
 This prototype was built with Codex. The optional Tirion repair mode requires a configured provider. The default mode uses a deterministic rule. See the [Actions runs](https://github.com/SahilRakhaiya05/TaskPack/actions) for verification.
 
+## Proof lab
+
+Open **Proof lab** to switch between the original online task, the disconnected app, the proposed repair and the removal test. Inspect the [native integration guide and comparison](docs/native.md) for how to reproduce each result. To try your own static build, open **Settings → Connect an app**. The two configuration downloads do not overwrite your project.
+
 ## Try it
 
 Use Node 22.18 or later. Node 22.22 is the tested version. On Windows, double-click Start-TaskPack.cmd when the dashboard is stopped. On a new checkout run
