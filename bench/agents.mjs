@@ -30,6 +30,7 @@ async function choose(name,prompt,input,validate,provider){
 }
 const repair=await choose('Repairer','Fix this broken offline page. Select the numbered assets needed for a complete styled app including transitive imports and styles. Keep distinct query versions. Ignore volatile update checks. Return only a JSON object with key indices containing an array of integers. Use zero-based indices from the trace.',evidence,a=>Array.isArray(a.indices)&&a.indices.length>0&&a.indices.every(i=>Number.isInteger(i)&&options[i]),text=>invoke('work',text));
 const add=[...new Set(repair.answer.indices)].map(i=>options[i]);
+save(dir+'/repairer.json',{add,repairTrace:repair.trace});
 const choice=await choose('Witness','Select one essential JavaScript file whose removal would break this task. Reply only with a JSON object with key index and one integer value from the numbered list.',[task,...add.map((x,i)=>i+' '+x)],a=>Number.isInteger(a.index)&&Boolean(add[a.index]),witness);
 save(dir+'/decision.json',{add,omit:add[choice.answer.index],repairTrace:repair.trace,witnessTrace:choice.trace});
 console.log('Tirion and Omega selected',add.length,'assets and one control');

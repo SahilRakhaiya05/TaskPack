@@ -1,5 +1,17 @@
 name: Native offline regression lab
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Historical fixture
+        type: choice
+        options: [hush, sai]
+        required: true
+      model:
+        description: Tirion profile size
+        type: choice
+        options: [120b, 20b]
+        required: true
 permissions:
   contents: read
 jobs:
@@ -10,7 +22,7 @@ jobs:
       max-parallel: 1
       fail-fast: false
       matrix:
-        app: [hush, sai]
+        app: ["${{ inputs.app }}"]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -43,12 +55,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      TASKPACK_MODEL: 20b
+      TASKPACK_MODEL: ${{ inputs.model }}
     strategy:
       max-parallel: 1
       fail-fast: false
       matrix:
-        app: [hush, sai]
+        app: ["${{ inputs.app }}"]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -81,14 +93,14 @@ jobs:
           path: evidence/*/*.json
   verify:
     needs: propose
-    if: always() && !cancelled()
+
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       max-parallel: 1
       fail-fast: false
       matrix:
-        app: [hush, sai]
+        app: ["${{ inputs.app }}"]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -113,7 +125,7 @@ jobs:
           name: proposal-${{ matrix.app }}
           path: evidence
       - run: node bench/probe.mjs ${{ matrix.app }} verify
-      - run: cd upstream && git apply --check ../evidence/${{ matrix.app }}/repair.patch
+      - run: git -C upstream init -q && git -C upstream apply --check ../evidence/${{ matrix.app }}/repair.patch
       - uses: actions/upload-artifact@v4
         if: always()
         with:
