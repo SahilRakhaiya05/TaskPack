@@ -39,9 +39,11 @@ export function validateCandidate(current,next,allowed){
 }
 async function askTirion(config,dir,online,before){
   const input={current:config.files,workflows:online.rows.map(r=>({task:r.name,onlineRequests:r.requests,offline:before.rows[r.index].pass,missing:before.rows[r.index].misses}))};
-  const task='Repair this static Workbox precache list for the failed offline workflows. Only add public paths observed in their online traces. Keep existing paths. Return only a complete JSON object with a files array. No commentary. ';
+  const task='Diagnose the offline failures from the supplied JSON. For each failed workflow compare onlineRequests with current and missing. Return only JSON like {"add":["/path/to/resource"]} using actual paths from the input. Do not return existing files.';
   const {consult}=await import('./agents.mjs');
-  return consult('Repairer',task,input,prompt=>invoke(dir,prompt));
+  const {answer,trace}=await consult('Repairer',task,input,prompt=>invoke(dir,prompt));
+  if(!Array.isArray(answer.add)||!answer.add.length)throw Error('Tirion proposed no additions');
+  return {answer:{files:[...config.files,...answer.add]},trace};
 }
 export async function invoke(dir,task){
   const args=['--mode','ask','--prompt',task,'--deny-tool','*','--no-subagents','--format','result-json','--max-model-requests','1','--timeout','150','--prompt-permission-mode','fail-on-ask'];

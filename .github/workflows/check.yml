@@ -2,6 +2,20 @@ name: TaskPack offline verification
 on:
   push:
     branches: [main]
+  workflow_call:
+    inputs:
+      hosted:
+        type: boolean
+        required: true
+      view:
+        type: string
+        required: true
+      smoke:
+        type: boolean
+        required: true
+    secrets:
+      GROQ_API_KEY:
+        required: true
   workflow_dispatch:
     inputs:
       hosted:
@@ -15,7 +29,11 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 220
+    env:
+      TASKPACK_ENDURANCE: ${{ inputs.view && 'yes' || 'no' }}
+      TASKPACK_SMOKE: ${{ inputs.smoke && 'yes' || 'no' }}
+      TASKPACK_VIEW: ${{ inputs.view }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -49,6 +67,7 @@ jobs:
           test -n "$GROQ_API_KEY" || { echo "Missing GROQ_API_KEY"; exit 1; }
           npm run check -- --tirion --crash --sweep
           node test/hosted.mjs
+          if [ "$TASKPACK_ENDURANCE" = yes ]; then node test/endurance.mjs; fi
       - name: Confirm worker recovery and replayable patch
         run: |
           node test/accept.mjs
@@ -57,8 +76,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: taskpack-report
+          name: taskpack-report-${{ inputs.view || 'single' }}
           path: |
+            runs/*/observations.json
             runs/*/state.json
             runs/*/report.md
             runs/*/*.png

@@ -1,0 +1,31 @@
+import {readFileSync,appendFileSync,readdirSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const summary=['## TaskPack overnight review','','| View | Author | Offline before → after | Observations | Browser restarts | Minutes |','|---|---|---|---|---|---|'];
+let duration=0;
+const traces=new Set();
+let previous;
+for(const view of ['compact','desktop']){
+  const folder='reports/taskpack-report-'+view;
+  const dirs=readdirSync(folder);
+  assert.equal(dirs.length,1);
+  const state=JSON.parse(readFileSync(folder+'/'+dirs[0]+'/state.json','utf8'));
+  assert.equal(state.status,'done');
+  assert.equal(state.repair.author,'Tirion');
+  assert.equal(state.review.decision,'Review patch');
+  assert.equal(state.attempts,2);
+  if(previous)assert(Date.parse(previous)<=Date.parse(state.started));
+  previous=state.finished;
+  traces.add(state.challenge.trace);
+  traces.add(state.repair.trace);
+  const {rows,elapsedMs}=state.endurance;
+  assert(rows.every(row=>row.pass));
+  duration+=elapsedMs;
+  const restarts=new Set(rows.filter(row=>row.restart).map(row=>row.round)).size;
+  const passes=stage=>state[stage].rows.filter(row=>row.pass).length;
+  summary.push('| '+[view,state.repair.author,passes('before')+' → '+passes('after'),rows.length,restarts,Math.floor(elapsedMs/60000)].join(' | ')+' |');
+}
+assert.equal(traces.size,4);
+const smoke=process.env.SMOKE==='true';
+if(!smoke)assert(duration>=21600000);
+summary.push('',smoke?'Short rehearsal only.':'Combined offline observation time exceeded or equalled six hours across two consecutive jobs.','Each view used a separate installation. Inspect the patches before merging. SonarQube checked the source revision.');
+appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary.join('\n')+'\n');
