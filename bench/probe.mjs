@@ -64,7 +64,7 @@ async function probe(label,offline,omit){
       await page.locator(app.assert.selector).waitFor({state:'visible'});
       if(id==='sai'){
         const close=page.locator('#sidebar.open #sidebar-close-btn');
-        await close.click();
+        await close.press('Escape');
         await page.locator('#sidebar.open').waitFor({state:'detached'});
         await exercise(page,app);
         await close.click({trial:true});
