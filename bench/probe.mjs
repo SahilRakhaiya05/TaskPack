@@ -59,8 +59,18 @@ async function probe(label,offline,omit){
     let error=null;
     const response=await page.goto('/index.html',{waitUntil:'domcontentloaded',timeout:18000});
     if(offline&&!response?.fromServiceWorker())throw Error('Offline shell was not served by the native worker');
-    try{await exercise(page,app)}catch(e){error=e.message.split('\n')[0].slice(0,90)}
-    await page.screenshot({path:file(label+'.png')});
+    try{
+      await exercise(page,app);
+      await page.locator(app.assert.selector).waitFor({state:'visible'});
+      if(id==='sai'){
+        await page.waitForFunction(()=>Math.abs(document.querySelector('#sidebar').getBoundingClientRect().left)<1);
+        await page.locator('#sidebar-close-btn').click();
+        await page.waitForFunction(()=>document.querySelector('#sidebar').getBoundingClientRect().right<1);
+        await exercise(page,app);
+        await page.waitForFunction(()=>Math.abs(document.querySelector('#sidebar').getBoundingClientRect().left)<1);
+      }
+    }catch(e){error=e.message.split('\n')[0].slice(0,90)}
+    await page.screenshot({path:file(label+'.png'),animations:'disabled'});
     const result={label,pass:!error,error,errors,cache,requests:[...requests],misses:[...misses],omit};
     console.log(label,result.pass,error,errors,cache.length,requests.size,misses.size);
     save(file(label+'.json'),result);
@@ -98,6 +108,9 @@ try{
       }
       save(file('comparison.json'),results);
       console.log(results.map(row=>[row.label,row.assets.length,row.pass]));
+      if(!results.at(-1).pass)throw Error('Version-aware strategy failed');
+      const witness=stable.find(url=>url.includes('.js?')||url.endsWith('.js'));
+      if(!witness||(await probe('omitted',true,witness)).pass)throw Error('Missing counterexample');
     }
   }else{
     const {add,omit}=read(file('decision.json'));
