@@ -50,8 +50,8 @@ async function askTirion(config,dir,online,before){
   if(!Array.isArray(answer.add)||!answer.add.length)throw Error(Array.isArray(answer.add)?'Tirion returned an empty array':'Tirion returned a different schema');
   return {answer:{files:[...config.files,...answer.add]},trace};
 }
-export async function invoke(dir,task){
-  const args=['--mode','ask','--prompt',task,'--deny-tool','*','--no-subagents','--format','result-json','--max-model-requests','1','--timeout','150','--prompt-permission-mode','fail-on-ask'];
+export async function invoke(dir,task,mode='ask'){
+  const args=['--mode',mode,'--prompt',task,'--deny-tool','*','--no-subagents','--format','result-json','--max-model-requests','1','--timeout','150','--prompt-permission-mode','fail-on-ask'];
   const env={...process.env};
   delete env.SONAR_TOKEN;
   if(env.GROQ_API_KEY){

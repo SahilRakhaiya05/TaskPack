@@ -1,0 +1,34 @@
+name: Author a report module with Tirion
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.22.0'
+      - run: npm ci --ignore-scripts --no-audit
+      - name: Verify the pinned Tirion command
+        run: |
+          curl -fsSL --retry 3 https://github.com/tirioncode/tirion/releases/download/v0.5.0.983/tirion-x86_64-unknown-linux-musl.tar.gz -o "$RUNNER_TEMP/tirion.tar.gz"
+          echo "1f6485f557e6669a2d766d57c0500490cc8fe2ecbd40a606ba7b7773d5b0529e  $RUNNER_TEMP/tirion.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/tirion-cli"
+          tar xzf "$RUNNER_TEMP/tirion.tar.gz" -C "$RUNNER_TEMP/tirion-cli"
+          cli="$(find "$RUNNER_TEMP/tirion-cli" -type f -name tirion -print -quit)"
+          test -x "$cli"
+          "$cli" --version
+          echo "TIRION_BIN=$cli" >> "$GITHUB_ENV"
+      - run: node test/build-with-tirion.mjs
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tirion-draft
+          path: draft/summary.mjs
