@@ -188,5 +188,5 @@ document.addEventListener('click',e=>{
  const action=e.target.closest('[data-act]')?.dataset.act;
  if(action)act(action).catch(e=>toast(e.message));
 });
-window.addEventListener('hashchange',()=>{dialog.close();refresh(true);window.scrollTo(0,0)});
-refresh(true);setInterval(()=>refresh(),1800);
+window.addEventListener('hashchange',()=>{dialog.close();void refresh(true);window.scrollTo(0,0)});
+void refresh(true);setInterval(()=>refresh(),1800);

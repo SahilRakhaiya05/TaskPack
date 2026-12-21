@@ -64,4 +64,4 @@ A full successful run records 222 task checks and 36 browser restarts across two
 
 ## Submission evidence
 
-The initial prototype was developed with Codex. Runtime Tirion usage alone does not establish that the project was built with Tirion. Keep build evidence separate from repair traces. Confirm the assigned event quality gate and eligibility against the [Night Shift rules](https://www.wemakedevs.org/hackathons/nightshift/rules). A demo should show a real failed task, the worker interruption, recovery, the patch, negative controls and the actual gate for the submitted revision.
+The initial prototype was developed with Codex. [Tirion build run 50734043131](https://github.com/SahilRakhaiya05/TaskPack/actions/runs/50734043131) authored src/summary.mjs, which counts distinct restarts and groups failures for morning review. Keep build evidence separate from repair traces. Confirm the assigned event quality gate and eligibility against the [Night Shift rules](https://www.wemakedevs.org/hackathons/nightshift/rules). A demo should show a real failed task, the worker interruption, recovery, the patch, negative controls and the actual gate for the submitted revision.

@@ -1,3 +1,4 @@
+import {summarizeOffline} from '../src/summary.mjs';
 import {readFileSync,appendFileSync,readdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const summary=['## TaskPack overnight review','','| View | Author | Offline before → after | Observations | Browser restarts | Minutes |','|---|---|---|---|---|---|'];
@@ -20,7 +21,7 @@ for(const view of ['compact','desktop']){
   const {rows,elapsedMs}=state.endurance;
   assert(rows.every(row=>row.pass));
   duration+=elapsedMs;
-  const restarts=new Set(rows.filter(row=>row.restart).map(row=>row.round)).size;
+  const {restarts,failures}=summarizeOffline(rows); assert.equal(failures,0);
   const passes=stage=>state[stage].rows.filter(row=>row.pass).length;
   summary.push('| '+[view,state.repair.author,passes('before')+' → '+passes('after'),rows.length,restarts,Math.floor(elapsedMs/60000)].join(' | ')+' |');
 }

@@ -48,7 +48,7 @@ jobs:
       - run: npm test
       - name: Verify the pinned Tirion command
         run: |
-          curl -fsSL --retry 3 https://github.com/tirioncode/tirion/releases/download/v0.5.0.983/tirion-x86_64-unknown-linux-musl.tar.gz -o "$RUNNER_TEMP/tirion.tar.gz"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 https://github.com/tirioncode/tirion/releases/download/v0.5.0.983/tirion-x86_64-unknown-linux-musl.tar.gz -o "$RUNNER_TEMP/tirion.tar.gz"
           echo "1f6485f557e6669a2d766d57c0500490cc8fe2ecbd40a606ba7b7773d5b0529e  $RUNNER_TEMP/tirion.tar.gz" | sha256sum -c -
           mkdir "$RUNNER_TEMP/tirion-cli"
           tar xzf "$RUNNER_TEMP/tirion.tar.gz" -C "$RUNNER_TEMP/tirion-cli"

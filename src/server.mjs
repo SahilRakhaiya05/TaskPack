@@ -21,7 +21,7 @@ function sendFile(res,file){
 const reply=(res,value,code=200)=>res.writeHead(code,{'Content-Type':'application/json'}).end(JSON.stringify(value));
 let busy=null,child=null,connected=false;
 async function refresh(){connected=await hasTirion()}
-refresh();
+void refresh();
 function processAlive(pid){try{process.kill(pid,0);return true}catch{return false}}
 for(const state of runList()){
   if(['queued','running'].includes(state.status)&&!processAlive(state.pid))update(inside(runs,state.id),{status:'interrupted'},'Previous worker ended. Resume is available.');

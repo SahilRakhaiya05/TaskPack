@@ -61,9 +61,13 @@ export async function invoke(dir,task,mode='ask'){
   }
   try{
     const {stdout}=await promisify(execFile)(resolveTirion(),args,{cwd:dir,env,windowsHide:true,timeout:165000,maxBuffer:2000000});
-    const result=JSON.parse(stdout).final_text.trim().replace(/^```(?:json)?\s*|\s*```$/gi,'');
+    const text=JSON.parse(stdout).final_text.trim();
+    const result=text.startsWith('```')&&text.endsWith('```')?text.slice(text.indexOf('\n')+1,-3).trim():text;
     return JSON.parse(result);
-  }catch{throw Error('Tirion did not return a usable manifest. Check the provider, model quota and CLI setup. No fallback was applied.')}
+  }catch(e){
+    const reason=e instanceof SyntaxError?'JSON format':e.killed?'timeout':Number.isInteger(e.code)?'CLI exit '+e.code:'request';
+    throw Error('Tirion failed ('+reason+'). No fallback was applied.');
+  }
 }
 export async function repair(config,dir,mode,online,before){
   const targets=propose(config,online,before);
