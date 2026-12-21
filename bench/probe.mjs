@@ -78,13 +78,27 @@ function rewrite(add){
 }
 try{
   save(file('sw.js'),source);
-  if(phase==='baseline'){
+  if(phase==='baseline'||phase==='compare'){
     const online=await probe('online',false);
     const before=await probe('before',true);
     if(!online.pass||before.pass)throw Error('Historical regression not reproduced');
     const options=online.requests.filter(url=>!before.cache.includes(url)).sort((a,b)=>a.localeCompare(b));
     console.log('Uncached requests',options);
     save(file('trace.json'),{task:app.name,options,misses:before.misses});
+    if(phase==='compare'){
+      const observed=options.filter(url=>before.misses.includes(url));
+      const stable=options.filter(url=>!/[?&]v=\d{13}$/.test(url));
+      const names=new Set(before.cache.map(url=>url.split('?')[0]));
+      const paths=stable.filter(url=>!names.has(url.split('?')[0]));
+      const results=[];
+      for(const [label,assets] of Object.entries({observed,paths,stable})){
+        save(file('sw.js'),rewrite(assets));
+        const row=await probe(label,true);
+        results.push({label,assets,pass:row.pass,misses:row.misses});
+      }
+      save(file('comparison.json'),results);
+      console.log(results.map(row=>[row.label,row.assets.length,row.pass]));
+    }
   }else{
     const {add,omit}=read(file('decision.json'));
     const original=read(file('trace.json'));
