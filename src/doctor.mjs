@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import {chromium} from 'playwright';
+import {hasTirion} from './repair.mjs';
+import {loadConfig} from './storage.mjs';
+const c=loadConfig();
+const [major,minor]=process.versions.node.split('.').map(Number);
+console.log('Node',process.versions.node,major>22||major===22&&minor>=18?'OK':'Use Node 22.18+');
+console.log('Project',c.name,'·',c.workflows.length,'workflows');
+console.log('Chromium',fs.existsSync(chromium.executablePath())?'installed':'checking launch');
+const b=await chromium.launch({channel:process.env.TASKPACK_BROWSER||undefined});
+console.log('Browser launched',b.version());
+await b.close();
+console.log('Tirion',await hasTirion()?'provider configured (not probed)':'no provider detected');
+console.log('SonarQube Cloud',process.env.SONAR_PROJECT_KEY?'project configured':'not configured');

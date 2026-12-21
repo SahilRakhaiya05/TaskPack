@@ -1,0 +1,13 @@
+node_modules/
+runs/
+.env*
+!.env.example
+.playwright-cli/
+output/
+coverage/
+.scannerwork/
+*.log
+.idea/
+.DS_Store
+*.tmp
+.runtime/

@@ -1,0 +1,25 @@
+{
+  "name": "taskpack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rehearse offline workflows and verify a reviewable Workbox repair.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "check": "node src/cli.mjs",
+    "test": "node --test test/*.test.mjs",
+    "doctor": "node src/doctor.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.2.5",
+    "@fontsource-variable/manrope": "5.2.5",
+    "@future-agi/omega-core": "1.5.0",
+    "diff": "8.0.3",
+    "lucide": "0.468.0",
+    "playwright": "1.66.1",
+    "workbox-build": "7.4.1"
+  }
+}

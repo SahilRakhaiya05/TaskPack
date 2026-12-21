@@ -1,0 +1,78 @@
+name: TaskPack offline verification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npx playwright install chromium --only-shell
+      - run: npm test
+      - name: Verify the pinned Tirion command
+        run: |
+          curl -fsSL --retry 3 https://github.com/tirioncode/tirion/releases/download/v0.5.0.983/tirion-x86_64-unknown-linux-musl.tar.gz -o "$RUNNER_TEMP/tirion.tar.gz"
+          echo "1f6485f557e6669a2d766d57c0500490cc8fe2ecbd40a606ba7b7773d5b0529e  $RUNNER_TEMP/tirion.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/tirion-cli"
+          tar xzf "$RUNNER_TEMP/tirion.tar.gz" -C "$RUNNER_TEMP/tirion-cli"
+          cli="$(find "$RUNNER_TEMP/tirion-cli" -type f -name tirion -print -quit)"
+          test -x "$cli"
+          "$cli" --version
+          echo "TIRION_BIN=$cli" >> "$GITHUB_ENV"
+      - name: Run an origin cutoff, repair, worker kill, restart and full comparison
+        if: vars.TASKPACK_ENABLE_TIRION != 'true'
+        run: npm run check -- --crash --sweep
+      - name: Hosted Tirion repair with no rule-based fallback
+        if: vars.TASKPACK_ENABLE_TIRION == 'true'
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          test -n "$GROQ_API_KEY" || { echo "Missing GROQ_API_KEY"; exit 1; }
+          npm run check -- --tirion --crash --sweep
+          node -e "const f=require('node:fs'); const r=JSON.parse(f.readFileSync('runs/'+f.readdirSync('runs')[0]+'/state.json')); if(r.repair.author!=='Tirion')process.exit(1)"
+      - name: Confirm worker recovery and replayable patch
+        run: |
+          node test/accept.mjs
+          git apply --check runs/*/repair.patch
+          git diff --exit-code -- example/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: taskpack-report
+          path: |
+            runs/*/state.json
+            runs/*/report.md
+            runs/*/*.png
+            runs/*/repair.patch
+            runs/*/candidate.json
+            runs/*/predictions.json
+            runs/*/sweep.json
+  quality:
+    if: vars.SONAR_PROJECT_KEY != '' && vars.SONAR_ORGANIZATION != ''
+    runs-on: ubuntu-24.04
+    needs: browser
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.qualitygate.wait=true

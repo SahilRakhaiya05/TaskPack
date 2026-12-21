@@ -1,0 +1,74 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {createTwoFilesPatch} from 'diff';
+import {read,save,assetPath} from './storage.mjs';
+
+export function propose(config,online,before){
+  if(!online.rows.every(x=>x.pass))throw Error('Online control failed. Resolve that first.');
+  const known=new Set(config.files);
+  const targets=new Map();
+  for(const row of before.rows.filter(x=>!x.pass)){
+    for(const file of online.rows[row.index].requests){
+      if(known.has(file))continue;
+      assetPath(config.site,file);
+      if(!targets.has(file))targets.set(file,row.index);
+    }
+  }
+  return [...targets].map(([file,index])=>({file,index}));
+}
+
+export function resolveTirion(){
+  return process.env.TIRION_BIN || 'tirion';
+}
+export async function hasTirion(){
+  if(process.env.GROQ_API_KEY)return true;
+  try{
+    const {stdout,stderr}=await promisify(execFile)(resolveTirion(),['auth','list'],{windowsHide:true,timeout:7000});
+    return Boolean((stdout+stderr).trim())&&!/no provider profiles|no credentials/i.test(stdout+stderr);
+  }catch{return false}
+}
+
+export function validateCandidate(current,next,allowed){
+  if(!Array.isArray(next)||next.some(x=>typeof x!=='string'))throw Error('No valid files array.');
+  if(new Set(next).size!==next.length||current.some(x=>!next.includes(x)))throw Error('Existing cache entries must be preserved.');
+  const extra=next.filter(x=>!current.includes(x));
+  if(!extra.length||extra.some(x=>!allowed.includes(x)))throw Error('Expected additions from the observed site only.');
+  return [...current,...extra];
+}
+async function askTirion(config,dir,online,before){
+  const input={current:config.files,workflows:online.rows.map(r=>({task:r.name,onlineRequests:r.requests,offline:before.rows[r.index].pass,missing:before.rows[r.index].misses}))};
+  const task='Repair this static Workbox precache list for the failed offline workflows. Only add public paths observed in their online traces. Keep existing paths. Return only a complete JSON object with a files array. No commentary. '+JSON.stringify(input);
+  const args=['--mode','ask','--prompt',task,'--deny-tool','*','--no-subagents','--format','result-json','--max-model-requests','1','--timeout','150','--prompt-permission-mode','fail-on-ask'];
+  const env={...process.env};
+  delete env.SONAR_TOKEN;
+  if(env.GROQ_API_KEY){
+    const settings=path.resolve(dir,'provider.toml');
+    save(settings,'[provider_profiles.groq]\nauthentication = { primary = { source = "environment", name = "GROQ_API_KEY" } }\n[roles]\nbuild = "groq/openai/gpt-oss-120b"\n');
+    env.TIRION_SETTINGS_PATH=settings;
+  }
+  try{
+    const {stdout}=await promisify(execFile)(resolveTirion(),args,{cwd:dir,env,windowsHide:true,timeout:165000,maxBuffer:2000000});
+    const result=JSON.parse(stdout).final_text.trim().replace(/^```(?:json)?\s*|\s*```$/gi,'');
+    return JSON.parse(result).files;
+  }catch{throw Error('Tirion did not return a usable manifest. Check the provider, model quota and CLI setup. No fallback was applied.')}
+}
+export async function repair(config,dir,mode,online,before){
+  const targets=propose(config,online,before);
+  const current=config.files;
+  const filesToAdd=targets.map(x=>x.file);
+  const failures=before.rows.filter(x=>!x.pass).length;
+  if(failures===0 || mode==='audit' || !targets.length){
+    return {files:current,added:[],author:'None',targets:[],patch:false};
+  }
+  const answer=mode==='tirion'?await askTirion(config,dir,online,before):[...current,...filesToAdd];
+  const files=validateCandidate(current,answer,filesToAdd);
+  const added=files.filter(x=>!current.includes(x));
+  const oldText=fs.readFileSync(config.manifestPath,'utf8');
+  const newText=JSON.stringify({...read(config.manifestPath),files},null,2)+'\n';
+  const diff=createTwoFilesPatch('a/'+config.manifest,'b/'+config.manifest,oldText,newText,'','',{context:3});
+  save(path.join(dir,'candidate.json'),newText);
+  save(path.join(dir,'repair.patch'),diff);
+  return {files,added,author:mode==='tirion'?'Tirion':'Manifest rule',targets:targets.filter(t=>added.includes(t.file)),patch:true};
+}

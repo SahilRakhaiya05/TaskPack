@@ -1,0 +1,56 @@
+{
+  "name": "Field Atlas",
+  "site": "example/site",
+  "manifest": "example/precache.json",
+  "entry": "/index.html",
+  "ready": "body[data-ready]",
+  "budget": 60000,
+  "workflows": [
+    {
+      "name": "Read site brief",
+      "actions": [
+        {
+          "click": "#brief"
+        }
+      ],
+      "assert": {
+        "selector": "#detail",
+        "text": "North concourse"
+      }
+    },
+    {
+      "name": "Open inspection checklist",
+      "actions": [
+        {
+          "click": "#checklist"
+        },
+        {
+          "click": "#start"
+        }
+      ],
+      "assert": {
+        "selector": "#detail",
+        "text": "3 items ready"
+      }
+    },
+    {
+      "name": "Find a spare part",
+      "actions": [
+        {
+          "click": "#parts"
+        },
+        {
+          "fill": "#query",
+          "value": "M12"
+        },
+        {
+          "click": "#find"
+        }
+      ],
+      "assert": {
+        "selector": "#detail",
+        "text": "Bin 24"
+      }
+    }
+  ]
+}

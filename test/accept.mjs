@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {runList} from '../src/storage.mjs';
+const run=runList().find(x=>x.sweepRequested&&x.drill);
+assert(run,'No crash drill with a sweep');
+assert.equal(run.status,'done');
+assert.equal(run.attempts,2);
+assert.equal(run.events.filter(e=>e.message==='Record online workflows').length,1);
+assert.equal(run.events.filter(e=>e.message==='Test with the server disconnected').length,1);
+assert.deepEqual(run.before.rows.map(x=>x.pass),[true,false,true]);
+assert.deepEqual(run.repair.added,['/data/checklist.json']);
+assert(run.after.rows.every(x=>x.pass));
+assert.equal(run.sweep.total,18);
+assert.equal(run.sweep.falseFail+run.sweep.falsePass,0);
+assert.equal(run.review.decision,'Review patch');
+console.log('Verified two worker starts, no repeated baseline, one repair, three passing workflows and 18 single-file comparisons.');

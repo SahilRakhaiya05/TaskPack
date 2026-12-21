@@ -1,0 +1,14 @@
+import {runId,startRun,inside,runs,read} from './storage.mjs';
+import {launch} from './process.mjs';
+import path from 'node:path';
+const args=process.argv.slice(2);
+const id=args.includes('--resume')?args[args.indexOf('--resume')+1]:null;
+if(id&&!/^\d{14}-[a-f0-9]{6}$/.test(id))throw Error('Invalid run ID');
+const dir=id?inside(runs,id):startRun(runId(),args.includes('--tirion')?'tirion':args.includes('--audit')?'audit':'rules',args.includes('--crash'),args.includes('--sweep'));
+const state=read(path.join(dir,'state.json'));
+if(id&&['running','done'].includes(state.status))throw Error('Run is already active or complete');
+console.log('Run',state.id);
+const result=await launch(dir);
+console.log(result.review?.decision||result.status,dir);
+if(!['Verified','Review patch'].includes(result.review?.decision))process.exitCode=1;
+if(args.includes('--crash')&&result.attempts<2)process.exitCode=1;
