@@ -1,0 +1,39 @@
+.labbar,.switching,.choice,.probe,.caption,.labside li,.labside .link{display:flex;align-items:center}
+.labbar{justify-content:space-between;gap:14px;margin:0 0 18px;flex-wrap:wrap}
+.switching{background:#e7edeb;padding:4px;border-radius:12px;gap:2px}
+.choice,.probe{gap:8px;border:0;background:none;justify-content:center;padding:10px 14px;border-radius:9px;color:#516464;font-size:13px;font-weight:750}
+.choice[aria-pressed=true]{background:white;color:#104333;box-shadow:0 1px 5px #16332e18}
+.labgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(276px,31%);gap:18px;align-items:start}
+.labtitle,.labside{padding:21px}
+.eyeline{font:600 10px var(--mono);letter-spacing:1.35px;color:#4f7066;margin-bottom:8px}
+.labtitle h2{font-size:21px;line-height:1.25}
+.probes{display:grid;grid-template-columns:repeat(4,1fr);margin:0 16px 16px}
+.probe{padding:10px 2px;border-radius:0;border-bottom:2px solid var(--stroke);font-size:12px}
+.probe[aria-pressed=true]{color:#163e33;border-color:#067858;background:#eff8f4;border-radius:7px 7px 0 0}
+.probe span{display:grid;place-items:center;border-radius:50%;height:18px;width:18px}
+.probe svg{width:12px;height:12px;stroke-width:3}
+.pass{background:#caf4df;color:#096442}.miss{background:#ffe1db;color:#ae3722}
+.frame{background:radial-gradient(#bacec6 0.9px,transparent 1px) 0 0/14px 14px,#e9f1ee;padding:26px;border-block:1px solid var(--stroke);display:grid;place-items:center;min-height:318px}
+.frame button{padding:0;cursor:zoom-in;background:white;border:1px solid #ccd8d4;border-radius:10px;overflow:hidden;box-shadow:0 12px 24px -8px #103d322e}
+.frame img,.capture{width:100%;display:block}
+.frame.sai img{width:auto;max-height:400px;max-width:100%}
+dialog:has(.capture){width:min(1100px,95vw)}.capture{object-fit:contain;max-height:74vh}
+.caption{padding:18px;gap:13px;font-size:13px;overflow-wrap:anywhere}
+.sidecards{display:grid;gap:16px;min-width:0}.labside{min-width:0;overflow-wrap:anywhere}
+.labside p{font-size:12px;margin:7px 0}.labside .link{font-size:12px;white-space:normal;text-align:left;justify-content:flex-start;gap:4px;overflow-wrap:anywhere}
+.labside hr{border:0;border-top:1px solid var(--stroke);margin:18px 0}
+.labside ul{list-style:none;padding:0;max-height:155px;overflow:auto;margin:12px 0;background:#eff9f3;border-radius:9px}
+.labside li{font-size:11px;gap:5px;padding:6px 10px;color:#155f42}.labside li svg{width:12px}
+#projectForm{display:grid;gap:12px}#projectForm label{display:grid;gap:5px;font-weight:700}
+#projectForm input,#projectForm textarea{font:13px var(--mono);border:1px solid #ccd8d4;padding:10px;border-radius:7px;min-width:0;width:100%}
+:focus-visible{outline:3px solid #368ad9;outline-offset:2px}
+@media(max-width:1050px){.labgrid{grid-template-columns:1fr}.sidecards{grid-template-columns:1fr 1fr}}
+@media(max-width:740px){.sidecards{grid-template-columns:1fr}.probe{flex-direction:column;font-size:10px}.frame{padding:10px;min-height:160px}.labtitle,.labside{padding:15px}.choice{font-size:12px;padding:8px}nav{overflow:auto}nav a{white-space:nowrap}.labbar{gap:8px}.buttons{flex-wrap:wrap}.probes{margin:0 8px 10px}}
+
+.comparison{grid-column:1;min-width:0}.sidecards{grid-column:2;grid-row:1/span 2}
+.comparison td,.comparison th{padding:13px 16px}
+.labside code,.dialogbody code{overflow-wrap:anywhere}
+.labside li code{background:transparent;padding:0}
+#projectForm output{color:#a8392b}
+@media(max-width:1050px){.sidecards{grid-column:auto;grid-row:auto}}
+@media(max-width:680px){.comparison table{min-width:0}.comparison td,.comparison th{padding:10px 5px;font-size:11px}.comparison .bar{padding-inline:10px}.comparison h2{font-size:14px}}

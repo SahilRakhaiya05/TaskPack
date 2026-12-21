@@ -1,0 +1,89 @@
+[
+  {
+    "id": "sai",
+    "repo": "y-bow/SaiU-Timetable",
+    "task": "Open the mobile timetable navigation",
+    "revision": "3294beaef8cd035ebefcf9dce1b4538b259292a8",
+    "run": "50737568159",
+    "commit": "b4a85a2a652115161b385de820bbd0acf34160b4",
+    "strategies": [
+      {
+        "label": "observed",
+        "pass": false,
+        "files": 13,
+        "misses": 4
+      },
+      {
+        "label": "paths",
+        "pass": false,
+        "files": 9,
+        "misses": 8
+      },
+      {
+        "label": "stable",
+        "pass": true,
+        "files": 17,
+        "misses": 0
+      }
+    ],
+    "compareRun": "50737571003",
+    "agentRun": "50736601588",
+    "add": [
+      "/build.json?v=1797831473408",
+      "/js/core/config.js?v=2026-08-11-002",
+      "/js/core/utils.js?v=2026-08-11-002",
+      "/js/data/change-detector.js?v=2026-08-11-002",
+      "/js/data/course-normalizer.js?v=2026-08-11-002",
+      "/js/data/lab-config.js?v=2026-08-10-006",
+      "/js/data/lab-parser.js?v=2026-08-10-006",
+      "/js/data/lab-parser.js?v=2026-08-11-002",
+      "/js/data/parser.js?v=2026-08-11-002",
+      "/js/services/analytics.js?v=2026-08-11-002",
+      "/js/services/lab-fetch.js?v=2026-08-11-002",
+      "/js/services/n8n.js?v=2026-08-11-002",
+      "/js/services/storage.js?v=2026-08-11-002",
+      "/js/ui/display.js?v=2026-08-10-006",
+      "/js/ui/easter-eggs.js?v=2026-08-11-002",
+      "/js/ui/lab-section.js?v=2026-08-11-002",
+      "/js/ui/navigation.js?v=2026-08-11-002",
+      "/js/ui/ui.js?v=2026-08-11-002"
+    ],
+    "omit": "/js/core/config.js?v=2026-08-11-002",
+    "repairTrace": "trace_84f9c061-1f0e-461d-94b5-cdfba82688ff",
+    "witnessTrace": "trace_c9138ec2-9f2e-473f-af89-973908b2da63",
+    "stages": [
+      {
+        "label": "online",
+        "pass": true
+      },
+      {
+        "label": "before",
+        "pass": false
+      },
+      {
+        "label": "after",
+        "pass": true
+      },
+      {
+        "label": "control",
+        "pass": false
+      }
+    ],
+    "misses": [
+      "/js/core/config.js?v=2026-08-11-002",
+      "/js/data/parser.js?v=2026-08-11-002",
+      "/js/data/change-detector.js?v=2026-08-11-002",
+      "/js/services/storage.js?v=2026-08-11-002",
+      "/js/ui/navigation.js?v=2026-08-11-002",
+      "/js/ui/ui.js?v=2026-08-11-002",
+      "/js/ui/easter-eggs.js?v=2026-08-11-002",
+      "/js/ui/lab-section.js?v=2026-08-11-002",
+      "/js/services/lab-fetch.js?v=2026-08-11-002",
+      "/js/data/lab-parser.js?v=2026-08-11-002",
+      "/js/core/utils.js?v=2026-08-11-002",
+      "/js/services/analytics.js?v=2026-08-11-002",
+      "/js/services/n8n.js?v=2026-08-11-002"
+    ],
+    "remaining": []
+  }
+]

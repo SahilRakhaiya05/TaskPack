@@ -8,7 +8,7 @@ const date=x=>new Date(x).toLocaleString([], {month:'short',day:'numeric',hour:'
 const tag=(text,style='',symbol='check')=>'<span class="pill '+style+'">'+icon(symbol)+esc(text)+'</span>';
 const badge=r=>r?r.pass?tag('Passed'):tag('Failed','fail','x'):tag('Pending','idle','minus');
 const btn=(id,name,symbol,cls='btn')=>'<button data-act="'+id+'" class="'+cls+'">'+icon(symbol)+name+'</button>';
-const pages={overview:'Overview',workflows:'Workflows',history:'Run history',settings:'Settings'};
+const pages={overview:'Overview',lab:'Proof lab',workflows:'Workflows',history:'Run history',settings:'Settings'};
 const getPage=()=>Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'overview';
 const phaseNames={online:'Recording online controls',before:'Checking offline access',repair:'Preparing a repair',after:'Testing the candidate',controls:'Checking failure detection',sweep:'Testing file removals',review:'Writing the report'};
 const stages=Object.keys(phaseNames);
@@ -113,13 +113,17 @@ function settings(){
 }
 function render(){
  const page=getPage();
- $('#project').textContent=data.name;
+ $('#project').textContent=page==='lab'?'Open source':data.name;
  $('#place').textContent=pages[page];
  $('#service').textContent=data.busy?'Worker running':'Local runner';
  for(const a of document.querySelectorAll('nav a'))a.classList.toggle('active',a.hash==='#'+page);
+ if(page==='lab'){
+   $('#main').innerHTML='<div class="title"><div><h1>Proof lab</h1><p class="subtitle">Replay real offline failures, repairs and removal tests.</p></div>'+btn('setup','Connect an app','plus','btn primary')+'</div>'+lab();
+   draw();return;
+ }
  const heading=page==='overview'?'Offline readiness':pages[page];
  const desc=page==='settings'?'Project files and connections':page==='history'?'Select a saved check to inspect its evidence.':run?'Run '+run.id.slice(-6)+' · '+date(run.started)+' · '+(run.drill?'Crash drill':'Standard check'):'No previous checks';
- $('#main').innerHTML='<div class="title"><div><h1>'+heading+'</h1><p class="subtitle">'+esc(desc)+'</p></div><div class="buttons">'+(page==='settings'?'':runButtons())+'</div></div>'+
+ $('#main').innerHTML='<div class="title"><div><h1>'+heading+'</h1><p class="subtitle">'+esc(desc)+'</p></div><div class="buttons">'+(page==='settings'?btn('setup','Connect an app','plus','btn primary'):(page==='overview'?'<a class="btn" href="#lab">'+icon('flask-conical')+'Proof lab</a>':'')+runButtons())+'</div></div>'+
  (run?.error&&page==='overview'?'<div class="notice">'+esc(run.error)+'</div>':'')+
  (page==='overview'?hero()+metrics()+table()+bottom()+sweepPanel():page==='history'?historyPage():page==='settings'?settings():table()+sweepPanel()+bottom());
  draw();
@@ -151,6 +155,11 @@ async function request(route){
 async function act(action){
  const [key,value,stage]=action.split(':');
  if(key==='close')return dialog.close();
+ if(key==='case'){activeCase=Number(value);activeStage=2;return render()}
+ if(key==='stage'){activeStage=Number(value);return render()}
+ if(key==='setup')return setupForm();
+ if(key==='traces')return showTraces();
+ if(key==='enlarge')return modal('Browser evidence','<img class="capture" alt="Recorded task" src="'+esc($('.frame img').src)+'">');
  if(key==='new')return options();
  if(key==='inspect')return inspect(Number(value),stage);
  if(key==='diff')return modal('Candidate patch','<div class="inline">'+tag(run.repair.author,'idle','wrench')+'<span>Source manifest unchanged</span></div><pre>'+esc(run.review.diff)+'</pre><p>Review this patch before applying it. Project gate status does not approve the candidate.</p><div class="footerline">'+download('candidate.json','Manifest')+download('repair.patch','Patch')+'</div>');

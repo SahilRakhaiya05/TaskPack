@@ -7,6 +7,7 @@ import {launch} from './process.mjs';
 const port=Number(process.env.PORT||4317);
 const base='http://127.0.0.1:'+port;
 const assets={
+  '/lab.css':'web/lab.css','/lab.js':'web/lab.js',
   '/':'web/index.html','/style.css':'web/style.css','/ui.js':'web/ui.js','/mark.svg':'web/mark.svg',
   '/icons.js':'node_modules/lucide/dist/umd/lucide.min.js',
   '/sans.woff2':'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2',
@@ -41,13 +42,15 @@ const server=http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     if(req.method==='GET'){
       if(Object.hasOwn(assets,route))return sendFile(res,assets[route]);
+      if(/^\/proof\/(hush|sai)\/(online|before|after|control)\.png$/.test(route))return sendFile(res,'web'+route);
       const evidence=route.match(/^\/runs\/(\d{14}-[a-f0-9]{6})\/(report\.md|state\.json|repair\.patch|candidate\.json|(?:online|before|after|control\d+)-\d+\.png)$/);
       if(evidence)return sendFile(res,path.join(runs,evidence[1],evidence[2]));
       if(route==='/api/state'){
         const config=loadConfig();
         const list=runList();
         const selected=list.find(x=>x.id===url.searchParams.get('id'))||list.find(x=>x.id===busy)||list[0];
-        return reply(res,{name:config.name,site:config.site,manifest:config.manifest,budget:config.budget,workflows:config.workflows.map(x=>x.name),busy,connected,gateConfigured:!!process.env.SONAR_PROJECT_KEY,selected,
+        const proofs=exists('web/proof/results.json')?JSON.parse(fs.readFileSync('web/proof/results.json','utf8')):[];
+        return reply(res,{proofs,name:config.name,site:config.site,manifest:config.manifest,budget:config.budget,workflows:config.workflows.map(x=>x.name),busy,connected,gateConfigured:!!process.env.SONAR_PROJECT_KEY,selected,
           history:list.map(({id,status,started,review,mode,attempts})=>({id,status,started,decision:review?.decision,mode,attempts}))});
       }
     }
