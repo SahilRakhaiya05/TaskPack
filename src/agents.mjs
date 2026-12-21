@@ -1,8 +1,14 @@
 import {runAgent} from '@future-agi/omega-core';
 
 export async function consult(name,instructions,input,invoke){
-  const model={id:'tirion',supports:['text'],generate:async request=>({content:JSON.stringify(await invoke(request.messages.map(m=>m.content).join('\n')))})};
-  const result=await runAgent({name,instructions,model:model.id,maxTurns:1,tools:[]},JSON.stringify(input),{providers:[model]});
+  const evidence=Array.isArray(input)?input.join('\n'):JSON.stringify(input);
+  const model={id:'tirion',supports:['text'],generate:async request=>{
+    const prompt=request.messages.map(m=>typeof m.content==='string'?m.content:JSON.stringify(m.content)).join('\n');
+    if(!prompt.includes(evidence))throw Error('Incomplete Omega handoff');
+    console.log(name,'evidence characters',evidence.length);
+    return {content:JSON.stringify(await invoke(prompt))};
+  }};
+  const result=await runAgent({name,instructions,model:model.id,maxTurns:1,tools:[]},evidence,{providers:[model]});
   if(!result.traceId)throw Error('Missing Omega trace');
   return {answer:JSON.parse(result.content),trace:result.traceId};
 }

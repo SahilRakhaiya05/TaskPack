@@ -38,11 +38,16 @@ export function validateCandidate(current,next,allowed){
   return [...current,...extra];
 }
 async function askTirion(config,dir,online,before){
-  const input={current:config.files,workflows:online.rows.map(r=>({task:r.name,onlineRequests:r.requests,offline:before.rows[r.index].pass,missing:before.rows[r.index].misses}))};
-  const task='Diagnose the offline failures from the supplied JSON. For each failed workflow compare onlineRequests with current and missing. Return only JSON like {"add":["/path/to/resource"]} using actual paths from the input. Do not return existing files.';
+  const input=['Existing precache: '+config.files.join(', ')];
+  for(const row of online.rows){
+    const offline=before.rows[row.index];
+    input.push(row.name+' passed online using '+row.requests.join(', '));
+    input.push(offline.pass?'Passed offline.':'FAILED offline. Network errors fetching '+offline.misses.join(', '));
+  }
+  const task='You are the Workbox manifest editor. The installed manifest is incomplete. Fix every failed offline task. Select the minimal nonempty set of missing asset paths to precache. Respond with just a JSON object containing the key "add" whose value is a nonempty array of path strings copied exactly from the trace. No tools.';
   const {consult}=await import('./agents.mjs');
   const {answer,trace}=await consult('Repairer',task,input,prompt=>invoke(dir,prompt));
-  if(!Array.isArray(answer.add)||!answer.add.length)throw Error('Tirion proposed no additions');
+  if(!Array.isArray(answer.add)||!answer.add.length)throw Error(Array.isArray(answer.add)?'Tirion returned an empty array':'Tirion returned a different schema');
   return {answer:{files:[...config.files,...answer.add]},trace};
 }
 export async function invoke(dir,task){
