@@ -56,6 +56,7 @@ jobs:
     timeout-minutes: 15
     env:
       TASKPACK_MODEL: ${{ inputs.model }}
+      TASKPACK_NATIVE: 'yes'
     strategy:
       max-parallel: 1
       fail-fast: false
@@ -88,6 +89,7 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: proposal-${{ matrix.app }}
           path: evidence/*/*.json
