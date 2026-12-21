@@ -1,0 +1,34 @@
+{
+  "hush": {
+    "repo": "sky-jiangcheng/hush-json",
+    "revision": "f41c7ca7b6f6aae052e0cbe25ae1f8fed97863b8",
+    "root": "docs",
+    "array": "urlsToCache",
+    "name": "Format a JSON document",
+    "actions": [
+      {
+        "fill": "#input",
+        "value": "{\"location\":\"MapleStation42\"}"
+      },
+      {
+        "click": "button.btn[onclick=\"formatJSON()\"]"
+      }
+    ],
+    "assert": {
+      "selector": "#output-content-area",
+      "text": "MapleStation42"
+    }
+  },
+  "sai": {
+    "repo": "y-bow/SaiU-Timetable",
+    "revision": "3294beaef8cd035ebefcf9dce1b4538b259292a8",
+    "root": ".",
+    "array": "ASSETS",
+    "name": "Find SOAI in the school picker",
+    "actions": [],
+    "assert": {
+      "selector": "#sidebar-schools",
+      "text": "SOAI"
+    }
+  }
+}

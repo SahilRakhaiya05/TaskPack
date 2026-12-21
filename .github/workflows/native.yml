@@ -1,0 +1,39 @@
+name: Native offline regression lab
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [hush, sai]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npx playwright install chromium --only-shell
+      - name: Fetch the pinned historical source without running upstream scripts
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          url=$(node -e 'const {repo,revision}=require("./bench/apps.json")[process.env.APP]; console.log("https://codeload.github.com/"+repo+"/tar.gz/"+revision)')
+          mkdir upstream
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/app.tar.gz"
+          tar -xzf "$RUNNER_TEMP/app.tar.gz" --strip-components=1 -C upstream
+          test -z "$(find upstream -type l -print -quit)"
+      - run: node bench/probe.mjs ${{ matrix.app }} baseline
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: baseline-${{ matrix.app }}
+          path: |
+            evidence/*/*.json
+            evidence/*/*.png
