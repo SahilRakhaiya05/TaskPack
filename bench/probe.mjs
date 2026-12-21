@@ -63,11 +63,11 @@ async function probe(label,offline,omit){
       await exercise(page,app);
       await page.locator(app.assert.selector).waitFor({state:'visible'});
       if(id==='sai'){
-        await page.waitForFunction(()=>Math.abs(document.querySelector('#sidebar').getBoundingClientRect().left)<1);
-        await page.locator('#sidebar-close-btn').click();
-        await page.waitForFunction(()=>document.querySelector('#sidebar').getBoundingClientRect().right<1);
+        const close=page.locator('#sidebar.open #sidebar-close-btn');
+        await close.click();
+        await page.locator('#sidebar.open').waitFor({state:'detached'});
         await exercise(page,app);
-        await page.waitForFunction(()=>Math.abs(document.querySelector('#sidebar').getBoundingClientRect().left)<1);
+        await close.click({trial:true});
       }
     }catch(e){error=e.message.split('\n')[0].slice(0,90)}
     await page.screenshot({path:file(label+'.png'),animations:'disabled'});
