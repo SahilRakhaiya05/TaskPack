@@ -74,6 +74,11 @@ async function work(){
     if(!baseline.every(r=>r.pass))return {skipped:true};
     return matrix(c,dir,'sweep',snapshot('repair').files,log,null,baseline);
   });
+  if(initial.enduranceRequested)add('endurance','Retest the same offline installation over time',async log=>{
+    if(!snapshot('after').rows.every(row=>row.pass))throw Error('Cannot start endurance with a broken installation');
+    const {endurance}=await import('./endurance.mjs');
+    return endurance(c,dir,snapshot('repair').files,log);
+  });
   add('review','Write the review report',()=>report(dir));
   steps.push(outputStep('final',{inputFrom:'nodes.review.content'}));
   const workflow=defineWorkflow({name:'TaskPack',steps}).workflow;

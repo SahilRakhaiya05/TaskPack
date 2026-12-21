@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {runList} from '../src/storage.mjs';
+const {endurance}=runList()[0];
+const smoke=process.env.TASKPACK_SMOKE==='yes';
+assert.equal(endurance.rounds,smoke?2:37);
+assert.equal(endurance.rows.length,endurance.rounds*3);
+assert(endurance.rows.every(row=>row.pass));
+assert(endurance.rows.some(row=>row.restart));
+assert(endurance.elapsedMs>=(smoke?999:10800000));
+console.log('Offline evidence:',endurance.rows.length,'assertions in',endurance.elapsedMs,'ms');

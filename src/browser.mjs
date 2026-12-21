@@ -125,3 +125,5 @@ export async function matrix(config,dir,phase,files,onRow,control=null,baseline=
     return {rows,cache,browser:browser.version()};
   }finally{await browser?.close();server.closeAllConnections();server.close()}
 }
+ 
+export {originServer,install,exercise};

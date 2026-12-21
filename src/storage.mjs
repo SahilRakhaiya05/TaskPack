@@ -46,7 +46,7 @@ export function fingerprint(config){
     if(fs.lstatSync(file).isSymbolicLink())throw Error('Symlinks are not supported.');
     if(fs.statSync(file).isFile())hash.update(name).update(fs.readFileSync(file));
   }
-  for(const name of fs.readdirSync('src').sort().filter(x=>['storage.mjs','browser.mjs','selection.mjs','repair.mjs','report.mjs','worker.mjs'].includes(x)))hash.update(fs.readFileSync(path.join('src',name)));
+  for(const name of fs.readdirSync('src').sort().filter(x=>['storage.mjs','browser.mjs','selection.mjs','repair.mjs','report.mjs','worker.mjs','endurance.mjs'].includes(x)))hash.update(fs.readFileSync(path.join('src',name)));
   return hash.digest('hex');
 }
 export function startRun(id,mode,drill=false,sweep=false){
@@ -55,7 +55,7 @@ export function startRun(id,mode,drill=false,sweep=false){
   const dir=inside(runs,id);
   fs.mkdirSync(runs,{recursive:true});
   fs.mkdirSync(dir);
-  const state={id,mode,drill,sweepRequested:sweep,app:config.name,budget:config.budget,started:now(),status:'queued',fingerprint:fingerprint(config),workflows:config.workflows.map(w=>w.name),events:[],completed:[],attempts:0};
+  const state={id,mode,drill,enduranceRequested:process.env.TASKPACK_ENDURANCE==='yes',sweepRequested:sweep,app:config.name,budget:config.budget,started:now(),status:'queued',fingerprint:fingerprint(config),workflows:config.workflows.map(w=>w.name),events:[],completed:[],attempts:0};
   save(path.join(dir,'state.json'),state);
   return dir;
 }

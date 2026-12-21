@@ -1,0 +1,47 @@
+name: Offline endurance
+on:
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: Short rehearsal only
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  endurance:
+    strategy:
+      max-parallel: 1
+      matrix:
+        view: [compact, desktop]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 220
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npx playwright install chromium --only-shell
+      - name: Test the rule repair through disconnect and repeated offline restarts
+        env:
+          TASKPACK_ENDURANCE: 'yes'
+          TASKPACK_SMOKE: ${{ inputs.smoke && 'yes' || 'no' }}
+          TASKPACK_VIEW: ${{ matrix.view }}
+        run: |
+          npm run check -- --crash --sweep
+          node test/accept.mjs
+          node test/endurance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-${{ matrix.view }}
+          path: |
+            runs/*/state.json
+            runs/*/observations.json
+            runs/*/report.md
+            runs/*/repair.patch
+            runs/*/sweep.json
