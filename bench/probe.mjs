@@ -55,7 +55,7 @@ async function probe(label,offline,omit){
     page.on('response',r=>{if(r.ok())observe(r.request(),requests)});
     page.on('requestfailed',r=>observe(r,misses));
     const errors=[];
-    page.on('pageerror',e=>errors.push(e.name));
+    page.on('pageerror',e=>errors.push(e.stack?.split('\n').slice(0,2).join(' ').slice(0,170)||e.name));
     let error=null;
     const response=await page.goto('/index.html',{waitUntil:'domcontentloaded',timeout:18000});
     if(offline&&!response?.fromServiceWorker())throw Error('Offline shell was not served by the native worker');
@@ -82,7 +82,7 @@ try{
     const online=await probe('online',false);
     const before=await probe('before',true);
     if(!online.pass||before.pass)throw Error('Historical regression not reproduced');
-    const options=online.requests.filter(url=>!before.cache.includes(url)).sort();
+    const options=online.requests.filter(url=>!before.cache.includes(url)).sort((a,b)=>a.localeCompare(b));
     console.log('Uncached requests',options);
     save(file('trace.json'),{task:app.name,options,misses:before.misses});
   }else{

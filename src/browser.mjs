@@ -20,7 +20,8 @@ export async function buildCache(site,files,dir){
 function originServer(site,dir,gate){
   return http.createServer((req,res)=>{
     if(gate.cut){req.socket.destroy();return}
-    const url=new URL(req.url,'http://localhost').pathname;
+    const pathname=new URL(req.url,'http://localhost').pathname;
+    const url=pathname==='/'?'/index.html':pathname;
     if(url==='/__install')return res.writeHead(200,{'Content-Type':'text/html'}).end('<title>Installing</title>');
     try{
       const file=url==='/sw.js'?path.join(dir,'sw.js'):assetPath(site,url);
