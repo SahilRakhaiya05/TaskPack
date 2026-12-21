@@ -24,11 +24,19 @@
     "revision": "3294beaef8cd035ebefcf9dce1b4538b259292a8",
     "root": ".",
     "array": "ASSETS",
-    "name": "Find SOAI in the school picker",
-    "actions": [],
+    "name": "Open the mobile timetable navigation",
+    "actions": [
+      {
+        "click": "#hamburger-btn"
+      }
+    ],
     "assert": {
-      "selector": "#sidebar-schools",
-      "text": "SOAI"
+      "selector": "#sidebar.open",
+      "text": "Timetable"
+    },
+    "viewport": {
+      "width": 390,
+      "height": 844
     }
   }
 }

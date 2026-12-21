@@ -18,7 +18,7 @@ const origin='http://taskpack.localhost:'+server.address().port;
 const browser=await chromium.launch({args:['--host-resolver-rules=MAP taskpack.localhost 127.0.0.1, MAP * ~NOTFOUND','--no-proxy-server']});
 async function probe(label,offline,omit){
   gate.cut=false;
-  const ctx=await browser.newContext({baseURL:origin,viewport:{width:1440,height:900},locale:'en-US'});
+  const ctx=await browser.newContext({baseURL:origin,viewport:app.viewport??{width:1440,height:900},locale:'en-US'});
   const requests=new Set(),misses=new Set();
   let cache=[];
   try{
