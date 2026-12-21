@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      TIRION_REASONING_EFFORT: low
+      TASKPACK_MODEL: 20b
     strategy:
       max-parallel: 1
       fail-fast: false
@@ -81,6 +81,7 @@ jobs:
           path: evidence/*/*.json
   verify:
     needs: propose
+    if: always() && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:

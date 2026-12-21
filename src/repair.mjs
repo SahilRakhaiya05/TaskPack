@@ -56,7 +56,8 @@ export async function invoke(dir,task,mode='ask'){
   delete env.SONAR_TOKEN;
   if(env.GROQ_API_KEY){
     const settings=path.resolve(dir,'provider.toml');
-    save(settings,'[provider_profiles.groq]\nauthentication = { primary = { source = "environment", name = "GROQ_API_KEY" } }\n[roles]\nbuild = "groq/openai/gpt-oss-120b"\n');
+    const model=env.TASKPACK_MODEL==='20b'?'20b':'120b';
+    save(settings,'[provider_profiles.groq]\nauthentication = { primary = { source = "environment", name = "GROQ_API_KEY" } }\n[roles]\nbuild = "groq/openai/gpt-oss-'+model+'"\n');
     env.TIRION_SETTINGS_PATH=settings;
   }
   try{
@@ -65,6 +66,10 @@ export async function invoke(dir,task,mode='ask'){
     const result=text.startsWith('```')&&text.endsWith('```')?text.slice(text.indexOf('\n')+1,-3).trim():text;
     return JSON.parse(result);
   }catch(e){
+    const info=String(e.stdout||'')+String(e.stderr||'');
+    for(const [kind,pattern] of [['model quota',/429|rate.limit|too many requests|quota/i],['authentication',/401|unauthorized|invalid.api.key/i],['configuration',/unsupported|settings|invalid model/i]]){
+      if(pattern.test(info))throw Error('Tirion failed ('+kind+'). No fallback was applied.');
+    }
     const reason=e instanceof SyntaxError?'JSON format':e.killed?'timeout':Number.isInteger(e.code)?'CLI exit '+e.code:'request';
     throw Error('Tirion failed ('+reason+'). No fallback was applied.');
   }
