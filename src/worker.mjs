@@ -58,9 +58,17 @@ async function work(){
   });
   add('repair',initial.mode==='tirion'?'Ask Tirion for a manifest patch':initial.mode==='audit'?'Inspect cache coverage':'Prepare a manifest patch',
     ()=>repair(c,dir,initial.mode,snapshot('online'),snapshot('before')));
+  if(initial.mode==='tirion')add('challenge','Witness chooses omission tests',async()=>{
+    const candidate=snapshot('repair');
+    if(!candidate.patch)return {tests:[],confirmed:false};
+    const {challenge}=await import('./agents.mjs');
+    const {invoke}=await import('./repair.mjs');
+    return challenge(snapshot('online'),candidate,prompt=>invoke(dir,prompt));
+  });
   add('after','Retest a clean installation',log=>matrix(c,dir,'after',snapshot('repair').files,log));
   add('controls','Remove required files to challenge the tests',async log=>{
-    const {targets,files}=snapshot('repair');
+    const {files,targets:defaults}=snapshot('repair');
+    const targets=initial.mode==='tirion'?snapshot('challenge').tests:defaults;
     if(!files.includes(c.entry)||!snapshot('after').rows.every(x=>x.pass))return [];
     const rows=[];
     for(const [i,t] of [{index:0,file:c.entry},...targets].entries()){

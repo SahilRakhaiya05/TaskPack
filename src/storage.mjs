@@ -46,7 +46,7 @@ export function fingerprint(config){
     if(fs.lstatSync(file).isSymbolicLink())throw Error('Symlinks are not supported.');
     if(fs.statSync(file).isFile())hash.update(name).update(fs.readFileSync(file));
   }
-  for(const name of fs.readdirSync('src').sort().filter(x=>['storage.mjs','browser.mjs','selection.mjs','repair.mjs','report.mjs','worker.mjs','endurance.mjs'].includes(x)))hash.update(fs.readFileSync(path.join('src',name)));
+  for(const name of fs.readdirSync('src').sort().filter(x=>['storage.mjs','browser.mjs','selection.mjs','repair.mjs','report.mjs','worker.mjs','endurance.mjs','agents.mjs'].includes(x)))hash.update(fs.readFileSync(path.join('src',name)));
   return hash.digest('hex');
 }
 export function startRun(id,mode,drill=false,sweep=false){

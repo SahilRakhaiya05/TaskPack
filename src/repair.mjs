@@ -39,7 +39,11 @@ export function validateCandidate(current,next,allowed){
 }
 async function askTirion(config,dir,online,before){
   const input={current:config.files,workflows:online.rows.map(r=>({task:r.name,onlineRequests:r.requests,offline:before.rows[r.index].pass,missing:before.rows[r.index].misses}))};
-  const task='Repair this static Workbox precache list for the failed offline workflows. Only add public paths observed in their online traces. Keep existing paths. Return only a complete JSON object with a files array. No commentary. '+JSON.stringify(input);
+  const task='Repair this static Workbox precache list for the failed offline workflows. Only add public paths observed in their online traces. Keep existing paths. Return only a complete JSON object with a files array. No commentary. ';
+  const {consult}=await import('./agents.mjs');
+  return consult('Repairer',task,input,prompt=>invoke(dir,prompt));
+}
+export async function invoke(dir,task){
   const args=['--mode','ask','--prompt',task,'--deny-tool','*','--no-subagents','--format','result-json','--max-model-requests','1','--timeout','150','--prompt-permission-mode','fail-on-ask'];
   const env={...process.env};
   delete env.SONAR_TOKEN;
@@ -51,7 +55,7 @@ async function askTirion(config,dir,online,before){
   try{
     const {stdout}=await promisify(execFile)(resolveTirion(),args,{cwd:dir,env,windowsHide:true,timeout:165000,maxBuffer:2000000});
     const result=JSON.parse(stdout).final_text.trim().replace(/^```(?:json)?\s*|\s*```$/gi,'');
-    return JSON.parse(result).files;
+    return JSON.parse(result);
   }catch{throw Error('Tirion did not return a usable manifest. Check the provider, model quota and CLI setup. No fallback was applied.')}
 }
 export async function repair(config,dir,mode,online,before){
@@ -62,13 +66,13 @@ export async function repair(config,dir,mode,online,before){
   if(failures===0 || mode==='audit' || !targets.length){
     return {files:current,added:[],author:'None',targets:[],patch:false};
   }
-  const answer=mode==='tirion'?await askTirion(config,dir,online,before):[...current,...filesToAdd];
-  const files=validateCandidate(current,answer,filesToAdd);
+  const proposal=mode==='tirion'?await askTirion(config,dir,online,before):{answer:{files:[...current,...filesToAdd]}};
+  const files=validateCandidate(current,proposal.answer.files,filesToAdd);
   const added=files.filter(x=>!current.includes(x));
   const oldText=fs.readFileSync(config.manifestPath,'utf8');
   const newText=JSON.stringify({...read(config.manifestPath),files},null,2)+'\n';
   const diff=createTwoFilesPatch('a/'+config.manifest,'b/'+config.manifest,oldText,newText,'','',{context:3});
   save(path.join(dir,'candidate.json'),newText);
   save(path.join(dir,'repair.patch'),diff);
-  return {files,added,author:mode==='tirion'?'Tirion':'Manifest rule',targets:targets.filter(t=>added.includes(t.file)),patch:true};
+  return {files,added,trace:proposal.trace,author:mode==='tirion'?'Tirion':'Manifest rule',targets:targets.filter(t=>added.includes(t.file)),patch:true};
 }

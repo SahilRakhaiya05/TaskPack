@@ -3,6 +3,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      hosted:
+        type: boolean
+        default: false
+        description: Run the Tirion repair and independent countercheck
+env:
+  SONAR_PROJECT_KEY: SahilRakhaiya05_TaskPack
 permissions:
   contents: read
 jobs:
@@ -32,16 +39,16 @@ jobs:
           "$cli" --version
           echo "TIRION_BIN=$cli" >> "$GITHUB_ENV"
       - name: Run an origin cutoff, repair, worker kill, restart and full comparison
-        if: vars.TASKPACK_ENABLE_TIRION != 'true'
+        if: inputs.hosted != true
         run: npm run check -- --crash --sweep
       - name: Hosted Tirion repair with no rule-based fallback
-        if: vars.TASKPACK_ENABLE_TIRION == 'true'
+        if: inputs.hosted && github.ref == 'refs/heads/main'
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           test -n "$GROQ_API_KEY" || { echo "Missing GROQ_API_KEY"; exit 1; }
           npm run check -- --tirion --crash --sweep
-          node -e "const f=require('node:fs'); const r=JSON.parse(f.readFileSync('runs/'+f.readdirSync('runs')[0]+'/state.json')); if(r.repair.author!=='Tirion')process.exit(1)"
+          node test/hosted.mjs
       - name: Confirm worker recovery and replayable patch
         run: |
           node test/accept.mjs
@@ -60,19 +67,14 @@ jobs:
             runs/*/predictions.json
             runs/*/sweep.json
   quality:
-    if: vars.SONAR_PROJECT_KEY != '' && vars.SONAR_ORGANIZATION != ''
     runs-on: ubuntu-24.04
-    needs: browser
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - uses: SonarSource/sonarqube-scan-action@v6
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - uses: actions/setup-node@v5
         with:
-          args: >
-            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
-            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
-            -Dsonar.qualitygate.wait=true
+          node-version: '22.22.0'
+      - name: Check the automatic SonarQube Cloud gate for this revision
+        run: node test/quality.mjs
