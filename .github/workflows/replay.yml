@@ -1,0 +1,66 @@
+name: Replay a native repair
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        type: choice
+        options: [sai, hush]
+        required: true
+      source:
+        description: Native offline regression lab run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        app: ["${{ inputs.app }}"]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npx playwright install chromium --only-shell
+      - name: Fetch the pinned historical source without running upstream scripts
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          url=$(node -e 'const {repo,revision}=require("./bench/apps.json")[process.env.APP]; console.log("https://codeload.github.com/"+repo+"/tar.gz/"+revision)')
+          mkdir upstream
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/app.tar.gz"
+          tar -xzf "$RUNNER_TEMP/app.tar.gz" --strip-components=1 -C upstream
+          test -z "$(find upstream -type l -print -quit)"
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposal-${{ matrix.app }}
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source }}
+          path: previous
+      - name: Reproduce the original failure and use the recorded agent decision
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          node bench/probe.mjs "$APP" baseline
+          cp "previous/$APP/decision.json" "evidence/$APP/"
+          mv "evidence/$APP/trace.json" "evidence/$APP/replay-trace.json"
+          cp "previous/$APP/trace.json" "evidence/$APP/trace.json"
+          node bench/probe.mjs "$APP" verify
+          git -C upstream init -q
+          git -C upstream apply --check "../evidence/$APP/repair.patch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-${{ matrix.app }}
+          path: |
+            evidence/*/*.json
+            evidence/*/*.png
+            evidence/*/*.patch
